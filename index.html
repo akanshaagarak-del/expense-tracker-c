@@ -2,12 +2,521 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Expense Tracker</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 30px 15px;
+      background: #f5f7fb;
+      color: #172033;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    h1 { font-size: 32px; }
+    .subtitle { color: #68738a; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin: 25px 0;
+    }
+
+    .card {
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
+      box-shadow: 0 5px 20px #17203310;
+      margin-bottom: 18px;
+    }
+
+    .stat-label { color: #68738a; font-size: 14px; }
+    .stat-value { font-size: 25px; font-weight: bold; margin-top: 10px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 18px;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 11px 15px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .add-btn {
+      width: 100%;
+      margin-top: 20px;
+      background: #5b5bd6;
+      color: white;
+    }
+
+    .add-btn:hover { background: #4545b8; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 8px;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+
+    th { color: #68738a; }
+
+    .delete-btn {
+      background: #ffe9ec;
+      color: #c24152;
+    }
+
+    .category {
+      background: #eeeeff;
+      color: #4545b8;
+      padding: 5px 8px;
+      border-radius: 20px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 25px;
+      color: #68738a;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 100px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0;
+      font-size: 12px;
+    }
+
+    .bar {
+      height: 8px;
+      background: #eee;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      background: #5b5bd6;
+    }
+
+    .note {
+      color: #68738a;
+      font-size: 12px;
+      margin-top: 15px;
+    }
+
+    @media(max-width: 750px) {
+      .layout, .stats, .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .table-wrap { overflow-x: auto; }
+      table { min-width: 480px; }
+    }
+  </style>
 </head>
+
 <body>
-    <h1>My Expense Tracker</h1>
-    <p>Welcome! My first website deployed using Vercel.</p>
+<div class="container">
+
+  <h1>₹ Expense Tracker</h1>
+  <p class="subtitle">Manage your expenses and track your spending.</p>
+
+  <div class="stats">
+    <div class="card">
+      <div class="stat-label">Total Expenses</div>
+      <div class="stat-value" id="allTotal">₹0</div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label">This Month</div>
+      <div class="stat-value" id="monthTotal">₹0</div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label">Number of Expenses</div>
+      <div class="stat-value" id="expenseCount">0</div>
+    </div>
+  </div>
+
+  <div class="layout">
+
+    <div class="card">
+      <h2>Add Expense</h2>
+
+      <form id="expenseForm">
+
+        <label>Date</label>
+        <input type="date" id="date" required>
+
+        <label>Category</label>
+        <select id="category">
+          <option>Food</option>
+          <option>Transport</option>
+          <option>Shopping</option>
+          <option>Bills</option>
+          <option>Entertainment</option>
+          <option>Other</option>
+        </select>
+
+        <label>Amount (₹)</label>
+        <input type="number" id="amount"
+          min="0.01" step="0.01"
+          placeholder="Enter amount" required>
+
+        <label>Description</label>
+        <input type="text" id="description"
+          placeholder="What did you spend on?">
+
+        <button class="add-btn" type="submit">
+          + Add Expense
+        </button>
+
+      </form>
+
+      <p class="note">
+        Your expenses are saved in this browser on this device.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Expense History</h2>
+
+      <label>Filter by Month</label>
+      <input type="month" id="filterMonth">
+
+      <button type="button" id="clearFilter">
+        Show All
+      </button>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="expenseRows"></tbody>
+        </table>
+      </div>
+
+      <div class="empty" id="emptyState">
+        No expenses yet. Add your first expense!
+      </div>
+    </div>
+
+  </div>
+
+  <div class="summary">
+
+    <div class="card">
+      <h3>Monthly Summary</h3>
+      <h2 id="summaryMonth">Current Month</h2>
+      <p id="summaryTotal">₹0 recorded</p>
+    </div>
+
+    <div class="card">
+      <h3>Highest Spending Category</h3>
+      <h2 id="highestCategory">No data yet</h2>
+      <p id="highestAmount">Add expenses to see your breakdown.</p>
+      <div id="breakdown"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  const categories = [
+    "Food", "Transport", "Shopping",
+    "Bills", "Entertainment", "Other"
+  ];
+
+  const STORAGE_KEY = "expense-tracker-c-web-v1";
+
+  let expenses = [];
+
+  try {
+    expenses = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || "[]"
+    );
+  } catch {
+    expenses = [];
+  }
+
+  const $ = id => document.getElementById(id);
+
+  const money = amount =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR"
+    }).format(amount);
+
+  const today = new Date();
+
+  const currentMonth =
+    today.getFullYear() + "-" +
+    String(today.getMonth() + 1).padStart(2, "0");
+
+  $("date").value =
+    currentMonth + "-" +
+    String(today.getDate()).padStart(2, "0");
+
+  $("filterMonth").value = currentMonth;
+
+  function saveExpenses() {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(expenses)
+    );
+  }
+
+  function getMonth(date) {
+    return date.substring(0, 7);
+  }
+
+  function render() {
+
+    const selectedMonth = $("filterMonth").value;
+
+    const visibleExpenses = expenses
+      .filter(e =>
+        !selectedMonth || getMonth(e.date) === selectedMonth
+      )
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const total = expenses.reduce(
+      (sum, e) => sum + e.amount, 0
+    );
+
+    const thisMonthTotal = expenses
+      .filter(e => getMonth(e.date) === currentMonth)
+      .reduce((sum, e) => sum + e.amount, 0);
+
+    $("allTotal").textContent = money(total);
+    $("monthTotal").textContent = money(thisMonthTotal);
+    $("expenseCount").textContent = expenses.length;
+
+    const rows = $("expenseRows");
+    rows.innerHTML = "";
+
+    $("emptyState").style.display =
+      visibleExpenses.length ? "none" : "block";
+
+    visibleExpenses.forEach(expense => {
+
+      const tr = document.createElement("tr");
+
+      const date = document.createElement("td");
+      date.textContent = new Date(
+        expense.date + "T00:00:00"
+      ).toLocaleDateString("en-IN");
+
+      const category = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "category";
+      badge.textContent = expense.category;
+      category.appendChild(badge);
+
+      const description = document.createElement("td");
+      description.textContent = expense.description || "-";
+
+      const amount = document.createElement("td");
+      amount.textContent = money(expense.amount);
+
+      const action = document.createElement("td");
+      const deleteButton = document.createElement("button");
+
+      deleteButton.textContent = "Delete";
+      deleteButton.className = "delete-btn";
+
+      deleteButton.addEventListener("click", () => {
+        if (confirm("Delete this expense?")) {
+          expenses = expenses.filter(
+            e => e.id !== expense.id
+          );
+          saveExpenses();
+          render();
+        }
+      });
+
+      action.appendChild(deleteButton);
+
+      tr.append(date, category, description, amount, action);
+      rows.appendChild(tr);
+    });
+
+    const month = selectedMonth || currentMonth;
+
+    const monthExpenses = expenses.filter(
+      e => getMonth(e.date) === month
+    );
+
+    const monthlyTotal = monthExpenses.reduce(
+      (sum, e) => sum + e.amount, 0
+    );
+
+    $("summaryMonth").textContent =
+      new Date(month + "-01T00:00:00")
+        .toLocaleDateString("en-IN", {
+          month: "long",
+          year: "numeric"
+        });
+
+    $("summaryTotal").textContent =
+      money(monthlyTotal) + " recorded";
+
+    const totals = {};
+
+    categories.forEach(category => {
+      totals[category] = 0;
+    });
+
+    monthExpenses.forEach(e => {
+      totals[e.category] += e.amount;
+    });
+
+    const ranked = categories
+      .map(category => ({
+        category,
+        amount: totals[category]
+      }))
+      .sort((a, b) => b.amount - a.amount);
+
+    if (monthlyTotal === 0) {
+      $("highestCategory").textContent = "No data yet";
+      $("highestAmount").textContent =
+        "No expenses found for this month.";
+    } else {
+      $("highestCategory").textContent =
+        ranked[0].category;
+
+      $("highestAmount").textContent =
+        money(ranked[0].amount) + " spent this month";
+    }
+
+    $("breakdown").innerHTML = "";
+
+    ranked.filter(x => x.amount > 0).forEach(item => {
+
+      const row = document.createElement("div");
+      row.className = "bar-row";
+
+      const label = document.createElement("span");
+      label.textContent = item.category;
+
+      const bar = document.createElement("div");
+      bar.className = "bar";
+
+      const fill = document.createElement("span");
+      fill.style.width =
+        (item.amount / monthlyTotal * 100) + "%";
+
+      bar.appendChild(fill);
+
+      const value = document.createElement("strong");
+      value.textContent = money(item.amount);
+
+      row.append(label, bar, value);
+      $("breakdown").appendChild(row);
+    });
+  }
+
+  $("expenseForm").addEventListener("submit", event => {
+
+    event.preventDefault();
+
+    const date = $("date").value;
+    const category = $("category").value;
+    const amount = Number($("amount").value);
+    const description =
+      $("description").value.trim() || "-";
+
+    if (
+      !date ||
+      !categories.includes(category) ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
+      alert("Please enter valid expense details.");
+      return;
+    }
+
+    expenses.push({
+      id: Date.now() + Math.random(),
+      date,
+      category,
+      amount,
+      description
+    });
+
+    saveExpenses();
+
+    $("amount").value = "";
+    $("description").value = "";
+
+    $("filterMonth").value = getMonth(date);
+
+    render();
+  });
+
+  $("filterMonth").addEventListener("change", render);
+
+  $("clearFilter").addEventListener("click", () => {
+    $("filterMonth").value = "";
+    render();
+  });
+
+  render();
+</script>
+
 </body>
 </html>
+
